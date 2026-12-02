@@ -298,40 +298,25 @@ function updateIntroTexts() {
 // 갤러리 자동 루프 생성 및 슬라이더 제어 로직
 // ==========================================
 let currentSlideIndex = 0;
-
 function initGallery() {
   const track = document.getElementById("galleryTrack");
   if (!track) return;
 
   track.innerHTML = "";
 
-  const totalPhotos = 28;
+  const totalPhotos = 25;
   let slideGroupsHTML = "";
 
-  for (let i = 1; i <= totalPhotos; i += 2) {
-    const photo1 = `images/gallery/gallery-${String(i).padStart(2, "0")}.jpeg`;
-    const photo2 =
-      i + 1 <= totalPhotos
-        ? `images/gallery/gallery-${String(i + 1).padStart(2, "0")}.jpeg`
-        : null;
+  for (let i = 1; i <= totalPhotos; i++) {
+    const photo = `images/gallery/gallery-${String(i).padStart(2, "0")}.jpeg`;
 
     slideGroupsHTML += `
-          <div class="gallery-slide-group">
-              <div class="gallery-img-box" onclick="openLightbox('${photo1}')">
-                  <img src="${photo1}" alt="Gallery Photo ${i}" onerror="this.src='https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=600&q=80'">
-              </div>
-              ${
-                photo2
-                  ? `
-              <div class="gallery-img-box" onclick="openLightbox('${photo2}')">
-                  <img src="${photo2}" alt="Gallery Photo ${
-                      i + 1
-                    }" onerror="this.src='https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=600&q=80'">
-              </div>`
-                  : ""
-              }
-          </div>
-      `;
+      <div class="gallery-slide-group">
+        <div class="gallery-img-box" onclick="openLightbox('${photo}')">
+          <img src="${photo}" alt="Gallery Photo ${i}" onerror="this.src='https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=600&q=80'">
+        </div>
+      </div>
+    `;
   }
 
   track.innerHTML = slideGroupsHTML;
@@ -339,7 +324,7 @@ function initGallery() {
 }
 
 let currentLightboxIndex = 1;
-const TOTAL_GALLERY_PHOTOS = 28;
+const TOTAL_GALLERY_PHOTOS = 25;
 
 function openLightbox(imgSrc) {
   if (!imgSrc || !imgSrc.includes("images/gallery/")) return;
@@ -423,7 +408,7 @@ const GOOGLE_SHEETS_MSG_URL =
 const STORAGE_KEY = "paul_mary_wedding_messages";
 const MY_PRIVATE_MSGS_KEY = "paul_mary_my_private_msgs";
 
-const MESSAGES_PER_PAGE = 4;
+const MESSAGES_PER_PAGE = 5;
 let currentMsgPage = 0;
 let msgTouchStartX = 0;
 let isMessagePrivate = false;

@@ -2275,7 +2275,7 @@ body {
    ========================================== */
 .date-highlight-section .date-center-photo-wrap {
     width: 100% !important;
-    height: 400px !important;
+    height: 360px !important;
     max-height: 400px !important;
     overflow: hidden !important;
     border-radius: 16px !important;
@@ -2286,10 +2286,157 @@ body {
 .date-highlight-section .date-center-photo-wrap img,
 .date-highlight-section .date-center-photo {
     width: 100% !important;
-    height: 400px !important;
+    height: 360px !important;
     max-height: 400px !important;
     object-fit: cover !important;
     object-position: center 32% !important;
     display: block !important;
     border-radius: 16px !important;
+}
+/* ==========================================
+   PHOTO GALLERY: 1장씩 크게 보기 모드
+   ========================================== */
+   .gallery-slide-group {
+    display: flex !important;
+    grid-template-columns: none !important;
+    justify-content: center;
+    align-items: center;
+}
+
+.gallery-slide-group .gallery-img-box {
+    width: 100% !important;
+    height: 400px !important;
+    max-height: 55vh !important;
+}
+
+.gallery-slide-group .gallery-img-box img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+}
+/* ==========================================
+   PAGE 1 (.full-page-intro): 상단 약 15% 크롭
+   ========================================== */
+   .full-page-intro .full-photo-frame {
+    overflow: hidden;
+}
+
+.full-page-intro .full-photo-frame img {
+    width: 100%;
+    height: 118%;
+    max-width: none;
+    object-fit: cover;
+    object-position: center bottom;
+    transform: translateY(-8%);
+}
+/* ==========================================
+   PHOTO GALLERY: 1장씩 보기 (흰 여백 및 테두리 완전 제거)
+   ========================================== */
+   .gallery-slider-container,
+   .gallery-slide-group,
+   .gallery-slide-group .gallery-img-box,
+   .gallery-slide-group .gallery-img-box img {
+       border: none !important;
+       outline: none !important;
+       box-shadow: none !important;
+   }
+   
+   .gallery-slider-container {
+       background: transparent !important;
+       padding: 0 !important;
+   }
+   
+   .gallery-slide-group {
+       display: flex !important;
+       grid-template-columns: none !important;
+       justify-content: center;
+       align-items: center;
+       background: transparent !important;
+       padding: 0 !important;
+   }
+   
+   .gallery-slide-group .gallery-img-box {
+       width: auto !important;
+       max-width: 100% !important;
+       height: auto !important;
+       max-height: 58vh !important;
+       background: transparent !important;
+       padding: 0 !important;
+       border-radius: 14px !important;
+       overflow: hidden !important;
+       display: flex !important;
+       justify-content: center;
+       align-items: center;
+   }
+   
+   .gallery-slide-group .gallery-img-box img {
+       width: auto !important;
+       max-width: 100% !important;
+       height: auto !important;
+       max-height: 58vh !important;
+       object-fit: contain !important;
+       border-radius: 14px !important;
+       display: block !important;
+   }
+   /* ==========================================
+   PAGE 2 (.pink-bg-section): 신랑·신부 사진 세로 20% 확장 (상단 기준 유지)
+   ========================================== */
+.pink-bg-section .person-photo-box {
+    height: 300px !important;
+    aspect-ratio: 9 / 16 !important;
+    overflow: hidden !important;
+}
+
+.pink-bg-section .person-photo-box img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center top !important;
+}
+/* ==========================================
+   PAGE 2 (.pink-bg-section): 배지 타이틀 한 줄 고정
+   ========================================== */
+   .pink-bg-section .page2-badge {
+    font-size: 28px !important;
+    letter-spacing: 0.08em !important;
+    white-space: nowrap !important;
+    padding: 6px 10px !important;
+}
+/* ==========================================
+   DATE HIGHLIGHT (예식 일시 & 카운트다운): 숫자 높이·정렬 통일
+   ========================================== */
+   .date-highlight-section .date-line-lg,
+   .date-highlight-section .date-subtitle-kr,
+   .date-highlight-section .dday-grid-boxes,
+   .date-highlight-section .d-num {
+       font-variant-numeric: lining-nums tabular-nums !important;
+       font-feature-settings: "lnum" 1, "tnum" 1 !important;
+   }
+  /* ==========================================
+   DATE HIGHLIGHT: 카운트다운 박스와 사진 사이 여백 축소
+   ========================================== */
+.date-highlight-section .date-highlight-inner {
+    gap: 8px !important;
+}
+
+.date-highlight-section .date-highlight-header {
+    margin-bottom: 0 !important;
+    padding-bottom: 0 !important;
+}
+
+.date-highlight-section .dday-grid-boxes {
+    margin-bottom: 0 !important;
+}
+
+.date-highlight-section .date-center-photo-wrap {
+    margin-top: 1px !important;
+}
+ /* ==========================================
+   CLOSING SECTION (마지막 페이지): THANK YOU 타이틀 대폭 확대
+   ========================================== */
+.closing-section .closing-title {
+    font-size: clamp(58px, 16vw, 84px) !important;
+    line-height: 1.05 !important;
+    letter-spacing: 0.06em !important;
+    margin-bottom: 18px !important;
 }
