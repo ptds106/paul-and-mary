@@ -415,7 +415,7 @@ function prevGallerySlide() {
 }
 
 // ==========================================
-// GUESTBOOK MESSAGE (Google Sheets 연동 + Public/Private)
+// GUESTBOOK MESSAGE (Google Sheets 연동 + Public/Private + 4개씩 페이징)
 // ==========================================
 const GOOGLE_SHEETS_MSG_URL =
   "https://script.google.com/macros/s/AKfycbwyLVKACYxjkZ9albQPU_8dkMfrwxbZ4qw_CPBcsOww3xvyqwU9RWK1B1mH1bfZZ9bq/exec";
@@ -423,10 +423,11 @@ const GOOGLE_SHEETS_MSG_URL =
 const STORAGE_KEY = "paul_mary_wedding_messages";
 const MY_PRIVATE_MSGS_KEY = "paul_mary_my_private_msgs";
 
-const MESSAGES_PER_PAGE = 2;
+const MESSAGES_PER_PAGE = 4;
 let currentMsgPage = 0;
 let msgTouchStartX = 0;
 let isMessagePrivate = false;
+let isSubmittingMessage = false;
 
 function getMyPrivateMessagesMap() {
   try {
@@ -631,11 +632,21 @@ async function renderGuestMessages() {
 }
 
 function openMessageModal() {
+  if (isSubmittingMessage) return;
+
   const modal = document.getElementById("messageModal");
   const nameInput = document.getElementById("guestNameInput");
   const contentInput = document.getElementById("guestContentInput");
+  const submitBtn = document.querySelector("#messageForm .msg-submit-btn");
 
   setMessagePrivacy("public");
+
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.style.opacity = "1";
+    submitBtn.style.cursor = "pointer";
+    submitBtn.innerText = currentLang === "ko" ? "작성 완료" : "Submit";
+  }
 
   if (nameInput) {
     nameInput.placeholder =
@@ -653,6 +664,7 @@ function openMessageModal() {
 }
 
 function closeMessageModal() {
+  if (isSubmittingMessage) return;
   const modal = document.getElementById("messageModal");
   if (modal) {
     modal.style.display = "none";
@@ -660,6 +672,7 @@ function closeMessageModal() {
 }
 
 function handleModalOverlayClick(event) {
+  if (isSubmittingMessage) return;
   if (event.target.id === "messageModal") {
     closeMessageModal();
   }
@@ -685,6 +698,7 @@ function formatCurrentTimestamp() {
 
 async function submitGuestMessage(event) {
   event.preventDefault();
+  if (isSubmittingMessage) return;
 
   const nameInput = document.getElementById("guestNameInput");
   const contentInput = document.getElementById("guestContentInput");
@@ -695,31 +709,55 @@ async function submitGuestMessage(event) {
 
   if (!name || !content) return;
 
-  if (submitBtn) submitBtn.disabled = true;
-
-  const msgId = `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-
-  if (isMessagePrivate) {
-    saveMyPrivateMessageLocal(msgId, content);
+  // 1) 즉시 로딩 상태로 전환 및 중복 클릭 잠금
+  isSubmittingMessage = true;
+  if (nameInput) nameInput.disabled = true;
+  if (contentInput) contentInput.disabled = true;
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.style.opacity = "0.65";
+    submitBtn.style.cursor = "not-allowed";
+    submitBtn.innerText =
+      currentLang === "ko" ? "저장 중입니다..." : "Saving...";
   }
 
-  await saveGuestMessage({
-    id: msgId,
-    name,
-    content,
-    createdAt: formatCurrentTimestamp(),
-    isPrivate: isMessagePrivate,
-  });
+  try {
+    const msgId = `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
-  currentMsgPage = 0;
-  nameInput.value = "";
-  contentInput.value = "";
-  setMessagePrivacy("public");
-  updateCharCount();
-  closeMessageModal();
+    if (isMessagePrivate) {
+      saveMyPrivateMessageLocal(msgId, content);
+    }
 
-  if (submitBtn) submitBtn.disabled = false;
-  await renderGuestMessages();
+    await saveGuestMessage({
+      id: msgId,
+      name,
+      content,
+      createdAt: formatCurrentTimestamp(),
+      isPrivate: isMessagePrivate,
+    });
+
+    currentMsgPage = 0;
+    nameInput.value = "";
+    contentInput.value = "";
+    setMessagePrivacy("public");
+    updateCharCount();
+
+    await renderGuestMessages();
+  } catch (err) {
+    console.error("Error submitting guestbook message:", err);
+  } finally {
+    // 2) 상태 복구 후 모달 닫기
+    isSubmittingMessage = false;
+    if (nameInput) nameInput.disabled = false;
+    if (contentInput) contentInput.disabled = false;
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.style.opacity = "1";
+      submitBtn.style.cursor = "pointer";
+      submitBtn.innerText = currentLang === "ko" ? "작성 완료" : "Submit";
+    }
+    closeMessageModal();
+  }
 }
 
 // ==========================================
