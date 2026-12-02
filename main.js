@@ -46,7 +46,6 @@ function enterInvitation() {
   startWeddingCountdown();
   initGallery();
   renderGuestMessages();
-  handleGuestCountChange();
   initScrollCue();
 }
 
@@ -245,18 +244,6 @@ function updateTexts() {
     }
   }
 
-  const nameInput = document.getElementById("rsvpName");
-  if (nameInput) {
-    nameInput.placeholder =
-      currentLang === "ko"
-        ? nameInput.dataset.koPlaceholder || "성함을 입력해 주세요"
-        : nameInput.dataset.enPlaceholder || "Enter your full name";
-  }
-
-  if (typeof handleGuestCountChange === "function") {
-    handleGuestCountChange();
-  }
-
   const introNamesEl = document.getElementById("introNames");
   if (introNamesEl) {
     introNamesEl.innerHTML =
@@ -428,48 +415,31 @@ function prevGallerySlide() {
 }
 
 // ==========================================
-// GUESTBOOK MESSAGE (방명록 팝업 & Public/Private 데이터 관리)
+// GUESTBOOK MESSAGE (Google Sheets 연동 + Public/Private)
 // ==========================================
+const GOOGLE_SHEETS_MSG_URL =
+  "https://script.google.com/macros/s/AKfycbwyLVKACYxjkZ9albQPU_8dkMfrwxbZ4qw_CPBcsOww3xvyqwU9RWK1B1mH1bfZZ9bq/exec";
+
 const STORAGE_KEY = "paul_mary_wedding_messages";
-const MY_PRIVATE_IDS_KEY = "paul_mary_my_private_ids";
+const MY_PRIVATE_MSGS_KEY = "paul_mary_my_private_msgs";
 
 const MESSAGES_PER_PAGE = 2;
 let currentMsgPage = 0;
 let msgTouchStartX = 0;
 let isMessagePrivate = false;
 
-const defaultMessages = [
-  {
-    id: "default-1",
-    name: "홍길동",
-    content:
-      "결혼을 진심으로 축하한다!\n둘이 지금처럼 행복하게 백년해로하기를😍\n그림 같은 결혼식도 얼마나 예쁠지 벌써 기대된당 Happy Wedding🩷",
-    createdAt: "2026.11.21 16:20",
-    isPrivate: false,
-  },
-  {
-    id: "default-2",
-    name: "김철수",
-    content: "결혼을 진심으로 축하드립니다!",
-    createdAt: "2026.11.21 15:10",
-    isPrivate: false,
-  },
-];
-
-function getMyPrivateIds() {
+function getMyPrivateMessagesMap() {
   try {
-    return JSON.parse(localStorage.getItem(MY_PRIVATE_IDS_KEY) || "[]");
+    return JSON.parse(localStorage.getItem(MY_PRIVATE_MSGS_KEY) || "{}");
   } catch (e) {
-    return [];
+    return {};
   }
 }
 
-function addMyPrivateId(id) {
-  const ids = getMyPrivateIds();
-  if (!ids.includes(id)) {
-    ids.push(id);
-    localStorage.setItem(MY_PRIVATE_IDS_KEY, JSON.stringify(ids));
-  }
+function saveMyPrivateMessageLocal(id, content) {
+  const map = getMyPrivateMessagesMap();
+  map[id] = content;
+  localStorage.setItem(MY_PRIVATE_MSGS_KEY, JSON.stringify(map));
 }
 
 function setMessagePrivacy(mode) {
@@ -480,18 +450,33 @@ function setMessagePrivacy(mode) {
 }
 
 async function fetchGuestMessages() {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (!saved) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultMessages));
-    return defaultMessages;
+  try {
+    const res = await fetch(`${GOOGLE_SHEETS_MSG_URL}?t=${Date.now()}`, {
+      method: "GET",
+    });
+    const json = await res.json();
+    if (json.status === "ok" && Array.isArray(json.messages)) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(json.messages));
+      return json.messages;
+    }
+  } catch (err) {
+    console.error("Failed to fetch messages from Google Sheets:", err);
   }
-  return JSON.parse(saved);
+
+  return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
 }
 
 async function saveGuestMessage(newMessage) {
-  const messages = await fetchGuestMessages();
-  messages.unshift(newMessage);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+  const cached = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+  cached.unshift(newMessage);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(cached));
+
+  await fetch(GOOGLE_SHEETS_MSG_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(newMessage),
+  });
 }
 
 function escapeHTML(str) {
@@ -541,7 +526,7 @@ async function renderGuestMessages() {
   if (!listEl) return;
 
   const messages = await fetchGuestMessages();
-  const myPrivateIds = getMyPrivateIds();
+  const myPrivateMap = getMyPrivateMessagesMap();
   const pages = getMessagePages(messages);
   const totalPages = pages.length;
 
@@ -552,11 +537,13 @@ async function renderGuestMessages() {
           ${pageMsgs
             .map((msg) => {
               const isPrivate = Boolean(msg.isPrivate);
-              const isMine = msg.id && myPrivateIds.includes(msg.id);
-              const canViewContent = !isPrivate || isMine;
+              const myLocalContent = msg.id ? myPrivateMap[msg.id] : null;
+              const canViewContent = !isPrivate || Boolean(myLocalContent);
+
+              const rawText = !isPrivate ? msg.content : myLocalContent || "";
 
               const displayContent = canViewContent
-                ? escapeHTML(msg.content)
+                ? escapeHTML(rawText)
                 : currentLang === "ko"
                 ? "신랑·신부에게만 공개된 비공개 메시지입니다."
                 : "Private message visible only to the bride and groom.";
@@ -701,16 +688,19 @@ async function submitGuestMessage(event) {
 
   const nameInput = document.getElementById("guestNameInput");
   const contentInput = document.getElementById("guestContentInput");
+  const submitBtn = document.querySelector("#messageForm .msg-submit-btn");
 
   const name = nameInput.value.trim();
   const content = contentInput.value.trim();
 
   if (!name || !content) return;
 
+  if (submitBtn) submitBtn.disabled = true;
+
   const msgId = `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
   if (isMessagePrivate) {
-    addMyPrivateId(msgId);
+    saveMyPrivateMessageLocal(msgId, content);
   }
 
   await saveGuestMessage({
@@ -727,114 +717,9 @@ async function submitGuestMessage(event) {
   setMessagePrivacy("public");
   updateCharCount();
   closeMessageModal();
+
+  if (submitBtn) submitBtn.disabled = false;
   await renderGuestMessages();
-}
-
-// ==========================================
-// RSVP FORM LOGIC & GOOGLE SHEETS SUBMISSION
-// ==========================================
-let rsvpSide = "신랑측";
-let rsvpMeal = "예정";
-
-const GOOGLE_SHEETS_RSVP_URL = "";
-
-function selectRsvpOption(type, btnEl) {
-  const group = btnEl.parentElement;
-  group
-    .querySelectorAll(".rsvp-opt-btn")
-    .forEach((b) => b.classList.remove("active"));
-  btnEl.classList.add("active");
-
-  if (type === "side") {
-    rsvpSide = btnEl.dataset.value;
-  } else if (type === "meal") {
-    rsvpMeal = btnEl.dataset.value;
-  }
-}
-
-function handleGuestCountChange() {
-  const countInput = document.getElementById("rsvpCount");
-  const companionInput = document.getElementById("rsvpCompanion");
-  const companionRow = document.getElementById("companionRow");
-  if (!countInput || !companionInput || !companionRow) return;
-
-  const count = parseInt(countInput.value, 10) || 1;
-
-  if (count <= 1) {
-    companionInput.value = "";
-    companionInput.disabled = true;
-    companionInput.placeholder =
-      currentLang === "ko"
-        ? "참석인원 2명 이상 시 입력 가능"
-        : "Available for 2+ guests";
-    companionRow.classList.add("is-disabled");
-  } else {
-    companionInput.disabled = false;
-    companionInput.placeholder =
-      currentLang === "ko"
-        ? "함께 오시는 분 성함을 입력해 주세요"
-        : "Enter companion name(s)";
-    companionRow.classList.remove("is-disabled");
-  }
-}
-
-async function submitRsvp(event) {
-  event.preventDefault();
-
-  const name = document.getElementById("rsvpName").value.trim();
-  const count = parseInt(document.getElementById("rsvpCount").value, 10) || 1;
-  const companion =
-    count > 1 ? document.getElementById("rsvpCompanion").value.trim() : "";
-  const submitBtn = document.getElementById("rsvpSubmitBtn");
-
-  if (!name) return;
-
-  const payload = {
-    side: rsvpSide,
-    name,
-    count,
-    companion: companion || "-",
-    meal: rsvpMeal,
-    submittedAt: formatCurrentTimestamp(),
-  };
-
-  submitBtn.disabled = true;
-  submitBtn.innerText = currentLang === "ko" ? "전달 중..." : "Sending...";
-
-  try {
-    if (GOOGLE_SHEETS_RSVP_URL) {
-      await fetch(GOOGLE_SHEETS_RSVP_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-    } else {
-      const localRsvps = JSON.parse(
-        localStorage.getItem("paul_mary_rsvps") || "[]"
-      );
-      localRsvps.unshift(payload);
-      localStorage.setItem("paul_mary_rsvps", JSON.stringify(localRsvps));
-    }
-
-    alert(
-      currentLang === "ko"
-        ? `${name}님의 참석 여부가 소중히 전달되었습니다. 감사합니다!`
-        : `Thank you, ${name}! Your RSVP has been received.`
-    );
-
-    document.getElementById("rsvpForm").reset();
-    handleGuestCountChange();
-  } catch (err) {
-    alert(
-      currentLang === "ko"
-        ? "전송 중 오류가 발생했습니다. 다시 시도해 주세요."
-        : "Something went wrong. Please try again."
-    );
-  } finally {
-    submitBtn.disabled = false;
-    submitBtn.innerText = currentLang === "ko" ? "전달하기" : "Submit RSVP";
-  }
 }
 
 // ==========================================
