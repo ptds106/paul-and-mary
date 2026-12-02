@@ -779,3 +779,12 @@ function initScrollCue() {
     scrollCue.dataset.bound = "true";
   }
 }
+document.addEventListener("DOMContentLoaded", () => {
+  const v = Date.now();
+  document.querySelectorAll("img").forEach((img) => {
+    const src = img.getAttribute("src");
+    if (src && !src.startsWith("http") && !src.includes("?v=")) {
+      img.setAttribute("src", `${src}?v=${v}`);
+    }
+  });
+});
