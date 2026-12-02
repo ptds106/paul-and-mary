@@ -408,7 +408,7 @@ const GOOGLE_SHEETS_MSG_URL =
 const STORAGE_KEY = "paul_mary_wedding_messages";
 const MY_PRIVATE_MSGS_KEY = "paul_mary_my_private_msgs";
 
-const MESSAGES_PER_PAGE = 5;
+const MESSAGES_PER_PAGE = 4;
 let currentMsgPage = 0;
 let msgTouchStartX = 0;
 let isMessagePrivate = false;

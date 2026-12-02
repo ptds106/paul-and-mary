@@ -2440,3 +2440,100 @@ body {
     letter-spacing: 0.06em !important;
     margin-bottom: 18px !important;
 }
+/* ==========================================
+   PAGE 2 (.pink-bg-section): 전 기기·해상도 반응형 비율 및 균형 마진
+   ========================================== */
+   .pink-bg-section,
+   .pink-bg-section * {
+       box-sizing: border-box;
+   }
+   
+   /* 섹션 좌우 여백을 기기 폭에 비례해 일정하게 유지 */
+   .pink-bg-section {
+       padding-left: clamp(16px, 4.5vw, 32px) !important;
+       padding-right: clamp(16px, 4.5vw, 32px) !important;
+       overflow-x: clip;
+   }
+   
+   /* 신랑·신부 2열 레이아웃: 무조건 1:1 동일 폭 + 일정한 중앙 gap */
+   .pink-bg-section .couple-grid,
+   .pink-bg-section .couple-row,
+   .pink-bg-section .persons-wrap {
+       display: grid !important;
+       grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+       gap: clamp(10px, 3vw, 24px) !important;
+       width: 100% !important;
+       max-width: 100% !important;
+       margin-left: auto !important;
+       margin-right: auto !important;
+       align-items: start;
+   }
+   
+   /* 각 칼럼이 내용물(이름/영문명) 때문에 찌그러지거나 한쪽으로 치우치지 않게 고정 */
+   .pink-bg-section .person-card,
+   .pink-bg-section .couple-col,
+   .pink-bg-section .person-box {
+       width: 100% !important;
+       min-width: 0 !important;
+       max-width: 100% !important;
+       margin: 0 !important;
+       text-align: center;
+   }
+   
+   /* 이름 폰트 크기도 화면 폭에 맞춰 유동적으로 축소/확대 */
+   .pink-bg-section .person-name,
+   .pink-bg-section .name {
+       font-size: clamp(15px, 4.2vw, 21px) !important;
+       line-height: 1.25 !important;
+       max-width: 100%;
+       overflow-wrap: break-word;
+   }
+   
+   /* 부모님 문구 (의도하신 <br> 줄바꿈 유지 + 반응형 크기) */
+   .pink-bg-section .parents {
+       font-size: clamp(11px, 2.9vw, 13.5px) !important;
+       line-height: 1.4 !important;
+       max-width: 100%;
+   }
+   
+   /* 사진 박스: 칼럼 폭 100% 기준 비율 유지 (좌우 잘림/비대칭 마진 방지) */
+   .pink-bg-section .person-photo-box {
+       width: 100% !important;
+       max-width: 100% !important;
+       height: auto !important;
+       aspect-ratio: 3 / 4.3 !important;
+       margin-top: clamp(10px, 2.8vw, 18px) !important;
+       overflow: hidden !important;
+   }
+   
+   .pink-bg-section .person-photo-box img {
+       width: 100% !important;
+       height: 100% !important;
+       object-fit: cover !important;
+       object-position: center top !important;
+       display: block;
+   }
+   /* ==========================================
+   GALLERY SECTION: "우리의 아름다운 순간들" 한 줄 고정
+   ========================================== */
+.gallery-section h2,
+.gallery-section .section-title {
+    font-size: clamp(22px, 6.2vw, 32px) !important;
+    letter-spacing: 0.06em !important;
+    white-space: nowrap !important;
+}
+/* ==========================================
+   PAGE 2 (.pink-bg-section): 초대 문구 "other." 한 단어 줄바꿈 방지 (3줄 정렬)
+   ========================================== */
+   .pink-bg-section .invitation-text,
+   .pink-bg-section .invite-message,
+   .pink-bg-section > p,
+   .pink-bg-section .section-desc {
+       font-size: clamp(13px, 3.6vw, 16px) !important;
+       line-height: 1.75 !important;
+       max-width: 100% !important;
+       padding-left: 4px !important;
+       padding-right: 4px !important;
+       text-wrap: balance !important;
+   }
+   
